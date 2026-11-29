@@ -3,7 +3,7 @@ services:
     name: 9router
     runtime: docker
     plan: starter # Persistent Disk requires Starter plan or higher; change to 'free' and remove 'disk' to test without persistence
-    region: singapore
+    region: oregon
     healthCheckPath: /
     disk:
       name: 9router-data
@@ -20,3 +20,17 @@ services:
         sync: false
       - key: NEXT_PUBLIC_BASE_URL
         sync: false
+      - key: HEADROOM_URL
+        sync: false
+
+  - type: web
+    name: headroom
+    runtime: docker
+    dockerfilePath: ./headroom/Dockerfile
+    dockerContext: ./headroom
+    plan: free
+    region: oregon
+    healthCheckPath: /readyz
+    envVars:
+      - key: HEADROOM_HOST
+        value: 0.0.0.0

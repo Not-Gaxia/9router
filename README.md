@@ -1,40 +1,35 @@
-# 9Router on Render
+# 9Router + Headroom on Render
 
-โปรเจคสำหรับ Deploy [decolua/9router](https://github.com/decolua/9router) ขึ้น **Render** ด้วย Docker + Blueprint (`render.yaml`)
+โปรเจคสำหรับ Deploy [decolua/9router](https://github.com/decolua/9router) คู่กับ [headroomlabs-ai/headroom](https://github.com/headroomlabs-ai/headroom) (Token Saver proxy) ขึ้น **Render**
 
 ## ไฟล์ในโปรเจค
-- `Dockerfile` — ดึงอิมเมจ `decolua/9router:latest` และตั้งค่า environment พื้นฐาน
-- `render.yaml` — Render Blueprint สำหรับสร้าง Web Service พร้อม Persistent Disk (`/app/data`)
-- `docker-compose.yml` — สำหรับรันทดสอบบนเครื่องตัวเอง
-- `.env.example` — ตัวอย่างตัวแปร Environment
+- `Dockerfile` — ดึงอิมเมจ `decolua/9router:latest`
+- `headroom/Dockerfile` — ดึงอิมเมจ `ghcr.io/chopratejas/headroom:latest` พร้อมตั้งค่าให้ bind `0.0.0.0:${PORT:-8787}` สำหรับ Render
+- `render.yaml` — Render Blueprint สำหรับทั้ง `9router` และ `headroom`
+- `docker-compose.yml` — สำหรับรันทดสอบทั้ง `9router` + `headroom` บนเครื่องตัวเอง
 
-## วิธี Deploy ขึ้น Render
+## วิธีเพิ่ม Headroom บน Render (สำหรับ 9Router ที่ Deploy แล้ว)
 
-### 1. Push โค้ดขึ้น Git Repository (GitHub / GitLab)
-```bash
-git init
-git add .
-git commit -m "init 9router render project"
-git branch -M main
-git remote add origin <YOUR_GIT_REPO_URL>
-git push -u origin main
-```
-
-### 2. Deploy ด้วย Blueprint บน Render
-1. ไปที่ Render Dashboard → **New +** → **Blueprint**
-2. เชื่อมต่อ Repository ที่เพิ่ง Push ขึ้นไป
-3. กรอกค่า Environment Variables ที่ถูกถาม (`sync: false`):
-   - `INITIAL_PASSWORD`: รหัสผ่านสำหรับเข้าหน้า Dashboard ของ 9Router
-   - `NEXT_PUBLIC_BASE_URL`: URL ของ service บน Render เช่น `https://9router.onrender.com`
-4. กด **Apply** เพื่อเริ่ม Build & Deploy
-
-> **หมายเหตุเรื่อง Plan:**
-> - `render.yaml` ตั้งค่าเป็น `plan: starter` เพื่อใช้งาน **Persistent Disk** (`/app/data`) สำหรับเก็บฐานข้อมูล SQLite (`data.sqlite`), API Keys และการตั้งค่าต่างๆ ไม่ให้หายเวลารีสตาร์ท
-> - หากต้องการทดสอบบน **Free Plan** ให้แก้ `plan: free` และลบส่วน `disk:` ออกจาก `render.yaml` (ข้อมูลจะถูกรีเซ็ตทุกครั้งที่ container spin-down หรือ redeploy)
+1. ไปที่ Render Dashboard → โปรเจค **9router** → **New +** → **Web Service**
+2. เลือก repo `Not-Gaxia/9router`
+3. ตั้งค่า:
+   - **Name:** `headroom`
+   - **Language / Runtime:** `Docker`
+   - **Region:** `Oregon` (ให้ตรงกับ `9router`)
+   - **Dockerfile Path:** `./headroom/Dockerfile`
+   - **Docker Context Directory:** `./headroom`
+   - **Health Check Path:** `/readyz`
+   - **Instance Type:** `Free` (หรือ `Starter` ถ้าต้องการไม่ให้ spin-down; ถ้าใช้ Paid plan แนะนำเปลี่ยนเป็น Private Service แล้วใช้ URL `http://headroom:8787`)
+4. กด **Deploy Web Service** แล้วคัดลอก URL ที่ได้ (เช่น `https://headroom-xxxx.onrender.com`)
+5. เปิดหน้า Dashboard ของ `9router` → **Endpoint** → **Token Saver** → **Headroom**:
+   - **Proxy URL:** ใส่ URL ของ Headroom (เช่น `https://headroom-xxxx.onrender.com`)
+   - **Timeout (ms):** แนะนำปรับเป็น `10000` (หรือ `15000` ถ้าใช้ Free plan เผื่อเวลา wake up)
+   - กด **Recheck** → **Done**
 
 ## รันทดสอบบนเครื่อง (Local)
 ```bash
 cp .env.example .env
 docker compose up -d
 ```
-เปิด Dashboard ได้ที่ `http://localhost:20128`
+- 9Router Dashboard: `http://localhost:20128`
+- Headroom Proxy (ใน Docker network): `http://headroom:8787`
