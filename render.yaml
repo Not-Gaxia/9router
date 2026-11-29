@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: 9router
+    runtime: docker
+    plan: starter # Persistent Disk requires Starter plan or higher; change to 'free' and remove 'disk' to test without persistence
+    region: singapore
+    healthCheckPath: /
+    disk:
+      name: 9router-data
+      mountPath: /app/data
+      sizeGB: 5
+    envVars:
+      - key: DATA_DIR
+        value: /app/data
+      - key: HOSTNAME
+        value: 0.0.0.0
+      - key: PORT
+        value: 20128
+      - key: INITIAL_PASSWORD
+        sync: false
+      - key: NEXT_PUBLIC_BASE_URL
+        sync: false
